@@ -1,0 +1,4 @@
+# secrets
+firmware/koz_cam/config.h
+app/browser/config.js
+app/lib/ai/secrets.dart

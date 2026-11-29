@@ -1,0 +1,8 @@
+{
+  "files": [
+    "rus.traineddata",
+    "eng.traineddata",
+    "uzb.traineddata",
+    "uzb_cyrl.traineddata"
+  ]
+}

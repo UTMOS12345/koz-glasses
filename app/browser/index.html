@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KO'Z Glasses</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>KO'Z Glasses</h1>
+    <select id="lang" aria-label="Language">
+      <option value="eng">English</option>
+      <option value="rus">Русский</option>
+    </select>
+  </header>
+
+  <main>
+    <form id="connect-form" class="connect">
+      <input id="ip" placeholder="Camera IP, e.g. 192.168.43.57" spellcheck="false" autocomplete="off" aria-label="Camera IP">
+      <button id="connect" type="submit">Connect</button>
+    </form>
+    <div id="conn" class="conn" role="status">Not connected</div>
+
+    <section class="distance" aria-label="Distance">
+      <span id="cm">—</span>
+      <small id="cm-label">no reading</small>
+    </section>
+
+    <div class="actions">
+      <button id="read" disabled><span id="read-label">Read text</span> <kbd>Space</kbd></button>
+      <button id="around" disabled><span id="around-label">What's around</span> <kbd>Enter</kbd></button>
+    </div>
+
+    <div id="state" class="state" role="status" aria-live="polite">Loading text engine…</div>
+    <div id="result" class="result" aria-live="polite"></div>
+
+    <div class="view-tools">
+      <button id="live" disabled aria-pressed="false">Live view <kbd>L</kbd></button>
+      <button id="mirror" disabled aria-pressed="false">↔ Mirror</button>
+      <button id="flip" disabled aria-pressed="false">↕ Flip</button>
+    </div>
+    <figure class="photo" id="live-box" hidden>
+      <img id="live-img" alt="Live camera view">
+      <figcaption id="live-msg"></figcaption>
+    </figure>
+
+    <figure class="photo">
+      <img id="photo" alt="Last photo" hidden>
+      <figcaption id="photo-empty">No photo yet</figcaption>
+    </figure>
+  </main>
+
+  <script src="config.js" onerror="window.GLASSES_CONFIG={}"></script>
+  <script src="layout.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

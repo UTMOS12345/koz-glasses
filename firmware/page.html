@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KO'Z</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;max-width:520px;background:#111;color:#eee}
+input,select,button{font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin:6px 0}
+button{background:#2b6cff;color:#fff;border:0;border-radius:8px}
+img{width:100%;margin-top:8px}
+#text{font-size:22px;white-space:pre-wrap}
+a{color:#8ab4ff}
+</style>
+</head>
+<body>
+<h1>KO'Z</h1>
+<input id="key" type="password" placeholder="Gemini API key">
+<input id="model" value="gemini-3.8-flash">
+<select id="lang">
+  <option value="English|en-US">English</option>
+  <option value="Russian|ru-RU">Russian</option>
+  <option value="Uzbek|uz-UZ">Uzbek</option>
+</select>
+<select id="mode"><option value="0">Read</option><option value="1">Translate</option><option value="2">Describe</option></select>
+<button id="start">Start</button>
+<button id="now">Read now</button>
+<p id="state">Press Start</p>
+<p id="text"></p>
+<img id="shot" alt="">
+<p><a href="/live">Live camera view (for aiming)</a></p>
+<script>
+const $ = id => document.getElementById(id);
+const MODES = ["Read", "Translate", "Describe"];
+let lastSeq = null, mode = 0, busy = false, started = false, reachable = true;
+
+try { $("key").value = localStorage.getItem("key") || ""; } catch (e) {}
+
+function say(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = $("lang").value.split("|")[1];
+  speechSynthesis.speak(u);
+}
+
+function fail(msg) {          // show + speak a short error
+  $("state").textContent = "Error: " + msg;
+  say(msg);
+}
+
+function prompt_(m) {
+  const lang = $("lang").value.split("|")[0];
+  const tail = " Reply with plain text only. If the photo is too blurry or has nothing to read, say so; never guess.";
+  if (m === 1) return "Translate all text in this photo into " + lang + "." + tail;
+  if (m === 2) return "Describe what is in front of a visually impaired person in at most two short sentences, in " + lang + "." + tail;
+  return "Read out the text in this photo exactly, in its original language." + tail;
+}
+
+function toBase64(blob) {
+  return new Promise((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result.split(",")[1]);
+    r.onerror = bad;
+    r.readAsDataURL(blob);
+  });
+}
+
+async function run() {
+  if (busy) return;           // ignore presses while a read is running
+  const key = $("key").value.trim();
+  if (!key) { fail("Enter your API key"); return; }
+  busy = true;
+  say("Reading");
+  let step = "Camera error";
+  try {
+    $("state").textContent = MODES[mode] + ": taking photo...";
+    const photo = await fetch("/capture?t=" + Date.now(), { signal: AbortSignal.timeout(10000) });
+    if (!photo.ok) throw new Error("camera " + photo.status);
+    const blob = await photo.blob();
+    $("shot").src = URL.createObjectURL(blob);
+    $("state").textContent = "Thinking...";
+    step = "AI error";
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent($("model").value.trim()) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts: [
+        { inline_data: { mime_type: "image/jpeg", data: await toBase64(blob) } },
+        { text: prompt_(mode) }
+      ] }] }),
+      signal: AbortSignal.timeout(30000)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ? data.error.message : "AI " + res.status);
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
+    if (!text) throw new Error("empty answer");
+    $("text").textContent = text;
+    $("state").textContent = "Done";
+    say(text);
+  } catch (e) {
+    $("state").textContent = "Error: " + step + " (" + e.message + ")";
+    say(step + ". Please try again.");
+  } finally {
+    busy = false;
+  }
+}
+
+async function poll() {
+  try {
+    const s = await (await fetch("/status", { signal: AbortSignal.timeout(3000) })).json();
+    if (lastSeq !== null && s.seq > lastSeq) run();   // button pressed on the glasses
+    lastSeq = s.seq;
+    reachable = true;
+    if (!busy) $("state").textContent = "Ready - mode: " + MODES[mode];
+  } catch (e) {
+    if (reachable) say("Connection lost");      // speak once, not every poll
+    reachable = false;
+    if (!busy) $("state").textContent = "Connection lost - check hotspot / camera power";
+  }
+  setTimeout(poll, 700);
+}
+
+$("start").onclick = () => {
+  try { localStorage.setItem("key", $("key").value.trim()); } catch (e) {}
+  say("Camera ready");   // phones only allow speech after a tap
+  if (!started) { started = true; poll(); }
+};
+$("now").onclick = run;
+$("mode").onchange = () => { mode = Number($("mode").value); say(MODES[mode]); };
+</script>
+</body>
+</html>

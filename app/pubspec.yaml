@@ -1,0 +1,38 @@
+name: glasses_ocr
+description: "Glasses OCR — офлайн-распознавание текста прямо на телефоне (Tesseract) + озвучка."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # OCR на устройстве (Tesseract 4/5, работает без интернета, поддерживает кириллицу)
+  flutter_tesseract_ocr: ^0.4.31
+  # Камера / галерея
+  image_picker: ^1.1.2
+  # Предобработка фото (ч/б, контраст, масштаб) — чистый Dart
+  image: ^4.2.0
+  # Временные файлы
+  path_provider: ^2.1.4
+  # Озвучка распознанного текста (системный TTS, офлайн)
+  flutter_tts: ^4.2.0
+  # Облачный ИИ (OpenRouter / NVIDIA Nemotron) и хранение ключа
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  # Локальная LLM на телефоне (LiteRT-LM). Если мешает сборке — scripts\disable_ai.bat
+  flutter_edge_ai: ^2.5.3 # AI-PLUGIN
+  flutter_edge_ai_litertlm: ^1.18.0 # AI-PLUGIN
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/tessdata/
+    - assets/tessdata_config.json
